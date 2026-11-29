@@ -19,6 +19,7 @@ export const pagePairs: { key: string; ar: string; en: string }[] = [
   { key: "wooden", ar: "/curtains/wooden/", en: "/en/wooden-blinds/" },
   { key: "kids", ar: "/curtains/kids/", en: "/en/kids-blinds/" },
   { key: "office", ar: "/curtains/office/", en: "/en/office-blinds/" },
+  { key: "catalog", ar: "/catalog/", en: "/en/catalog/" },
 ];
 
 export const isEnglishPath = (p: string) => p === "/en" || p.startsWith("/en/");
@@ -38,6 +39,7 @@ export const enTypes = [
   { label: "Wooden Blinds", href: "/en/wooden-blinds/" },
   { label: "Kids' Blinds", href: "/en/kids-blinds/" },
   { label: "Office Blinds", href: "/en/office-blinds/" },
+  { label: "Curtain Catalogue 10/2026", href: "/en/catalog/" },
 ];
 
 export const enAreas = [

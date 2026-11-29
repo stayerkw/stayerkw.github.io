@@ -12,7 +12,8 @@ const products = (await getCollection("products", liveProduct)).sort(
 <BaseLayout title="منتجات الستائر" description="تصفح منتجات الستائر: رول جاهز وويفي وبليندات خشبية بصور حقيقية من أعمالنا في الكويت، مع تفاصيل المقاسات لكل منتج. اطلب عرض سعر عبر واتساب.">
   <div class="mx-auto max-w-6xl px-4 py-10">
     <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: "المنتجات" }]} />
-    <h1 class="text-3xl font-bold text-charcoal mb-8">منتجاتنا</h1>
+    <h1 class="text-3xl font-bold text-charcoal mb-4">منتجاتنا</h1>
+    <p class="mb-8 text-charcoal/80">كل الأنواع والأقمشة والألوان مرتبة في صفحة واحدة: <a href="/catalog/" class="font-semibold text-gold-deep underline">كتالوج الستائر لشهر 10/2026</a>.</p>
     {products.length === 0 ? (
       <p class="text-charcoal/60">لا توجد منتجات منشورة بعد.</p>
     ) : (

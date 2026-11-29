@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CatalogView from "../../components/CatalogView.astro";
+import { catalog } from "../../data/catalog";
+import { loadCatalogImages } from "../../lib/catalog-images";
+
+const { images, fullSrc, gallery } = await loadCatalogImages("ar");
+const itemList = catalog.map((s) => ({ name: s.ar.title, url: s.typeHref.ar }));
+---
+<BaseLayout
+  title="كتالوج الستائر 10/2026: ويفي ورول وزيبرا"
+  description="كتالوج ستائر شهر 10/2026: ويفي بخط وخطين، وأقمشة شيفون وكتان ومخمل وبلاك اوت، ورول وزيبرا وشريطي ومعدني وخشبي، مرتبة حسب النوع واللون مع الأسعار."
+  schemaType="CollectionPage"
+  itemList={itemList}
+  gallery={gallery}
+  contentLocation="الكويت"
+  ogImage={gallery[0]?.url}
+>
+  <div class="mx-auto max-w-6xl px-4 pt-6">
+    <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: "المنتجات", href: "/products/" }, { label: "كتالوج الستائر 10/2026" }]} />
+  </div>
+  <CatalogView lang="ar" images={images} fullSrc={fullSrc} />
+</BaseLayout>
