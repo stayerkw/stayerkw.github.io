@@ -1,0 +1,22 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CatalogView from "../../components/CatalogView.astro";
+import EnServiceLinks from "../../components/EnServiceLinks.astro";
+import { catalog } from "../../data/catalog";
+import { loadCatalogImages } from "../../lib/catalog-images";
+
+const { images, fullSrc, gallery } = await loadCatalogImages("en");
+const itemList = [...new Map(catalog.map((s) => [s.typeHref.en, { name: s.en.title, url: s.typeHref.en }])).values()];
+---
+<BaseLayout
+  title="Curtain & Blinds Catalogue 10/2026"
+  description="Curtain catalogue 10/2026, Kuwait: wave curtains, sheer, linen, velvet and blackout fabrics, plus roller, zebra, vertical, aluminium and wooden blinds by colour."
+  schemaType="CollectionPage"
+  itemList={itemList}
+  gallery={gallery}
+  contentLocation="Kuwait"
+  ogImage={gallery[0]?.url}
+>
+  <CatalogView lang="en" images={images} fullSrc={fullSrc} />
+  <div class="mx-auto max-w-6xl px-4 pb-12" lang="en" dir="ltr"><EnServiceLinks /></div>
+</BaseLayout>

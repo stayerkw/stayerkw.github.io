@@ -1,0 +1,252 @@
+---
+// عرض كتالوج الستائر (10/2026) بنسختين: lang="ar" لـ /catalog/ وlang="en" لـ /en/catalog/.
+// البيانات من src/data/catalog.ts والأسعار من مصدرها الواحد (pricing.json أو المنتج المنشور).
+import { Picture } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import { getCollection } from "astro:content";
+import { liveProduct } from "../lib/live";
+import { catalog, colorNames, catalogMonth, type ColorKey } from "../data/catalog";
+import { priceList, installRule } from "../data/pricing";
+import { buildWhatsAppHref, waTrackingAttrs } from "../data/whatsapp";
+import WhatsAppButton from "./WhatsAppButton.astro";
+
+export interface Props {
+  lang: "ar" | "en";
+  images: Record<string, ImageMetadata>;
+  fullSrc: Record<string, string>;
+}
+const { lang, images, fullSrc } = Astro.props;
+const ar = lang === "ar";
+
+const products = await getCollection("products", liveProduct);
+const productPrice = (type: string) => products.find((p) => p.data.curtainType === type && p.data.price !== undefined)?.data;
+
+type Price = { value: number; unit: "m2" | "linear-m"; label: string };
+const sectionPrices = (s: (typeof catalog)[number]): Price[] =>
+  (s.prices ?? []).flatMap((p) => {
+    if (p.priceId) {
+      const row = priceList.find((r) => r.id === p.priceId);
+      return row ? [{ value: row.price, unit: row.unit === "linear-m" ? "linear-m" : "m2", label: p.label[lang] } as Price] : [];
+    }
+    const d = p.productType ? productPrice(p.productType) : undefined;
+    return d?.price !== undefined ? [{ value: d.price, unit: d.priceUnit === "linear-m" ? "linear-m" : "m2", label: p.label[lang] } as Price] : [];
+  });
+const priceText = (p: Price) =>
+  ar
+    ? `${p.value} د.ك ${p.unit === "linear-m" ? "للمتر الطولي" : "للمتر المربع"}`
+    : `${p.value} KWD per ${p.unit === "linear-m" ? "linear metre" : "m²"}`;
+
+const usedColors = [...new Set(catalog.flatMap((s) => s.groups.flatMap((g) => g.items.flatMap((i) => i.colors))))] as ColorKey[];
+const colorOrder: ColorKey[] = ["beige", "white", "grey", "blue", "brown", "green", "pink", "multi"];
+const filterColors = colorOrder.filter((c) => usedColors.includes(c));
+const itemCount = catalog.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.items.length, 0), 0);
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const askProduct = (code: string, title: string) => `${ar ? "كتالوج" : "Catalogue"} ${catalogMonth[lang]} — ${code} ${title}`;
+const askHref = (code: string, title: string) => buildWhatsAppHref({ topic: "product", product: askProduct(code, title), pageUrl });
+const askTrack = (code: string, title: string) => waTrackingAttrs({ topic: "product", product: askProduct(code, title), placement: "catalog" });
+
+const t = ar
+  ? {
+      h1: `كتالوج الستائر لشهر ${catalogMonth.ar}`,
+      lead: `أنواع الستائر وألوانها وأقمشتها في مكان واحد: ويفي بخط وخطين، وستائر قماش بكسرات، وأقمشة الشيفون والكتان والمخمل والبلاك اوت، والرول والزيبرا والشريطي والمعدني والخشبي. لكل صورة رمز (مثل W-03) أرسله لنا عبر واتساب لتسعير ما يشبهه بمقاس نافذتك.`,
+      items: "صورة",
+      filter: "تصفية حسب اللون",
+      all: "كل الألوان",
+      jump: "أقسام الكتالوج",
+      price: "السعر",
+      more: "صفحة النوع",
+      details: "التفاصيل",
+      ask: "اسأل عن هذا",
+      zoom: "تكبير الصورة",
+      close: "إغلاق",
+      empty: "لا توجد صور بهذا اللون في هذا القسم.",
+      install: `السعر شامل القماش والسكة والتفصيل. التركيب مجاني عند طلب ${installRule.freeFrom} ستائر فأكثر، وأقل من ذلك ${installRule.fee} د.ك لكل ستارة.`,
+      visit: "زيارة القياس وعرض العينات مجانية (عدا العبدلي والصبية)، ونفصّل كل ستارة بمقاس نافذتك.",
+      cta: "أرسل رمز الصورة ومقاس نافذتك",
+      noPrice: "السعر حسب القماش والمقاس",
+      otherLang: { href: "/en/catalog/", label: "English version", lang: "en" },
+    }
+  : {
+      h1: `Curtain & Blinds Catalogue ${catalogMonth.en}`,
+      lead: `Our curtain types, fabrics and colours in one place: single and two-layer wave curtains, pleated curtains, sheer, linen-look, velvet and blackout fabrics, plus roller, zebra, vertical, aluminium and wooden blinds. Every photo has a code (such as W-03): send it to us on WhatsApp to get a price for something similar at your window size.`,
+      items: "photos",
+      filter: "Filter by colour",
+      all: "All colours",
+      jump: "Catalogue sections",
+      price: "Price",
+      more: "About this type",
+      details: "Details",
+      ask: "Ask about this",
+      zoom: "Enlarge photo",
+      close: "Close",
+      empty: "No photos in this colour in this section.",
+      install: `Prices include fabric, track and tailoring. Installation is free for ${installRule.freeFrom} curtains or more; below that it is ${installRule.fee} KWD per curtain.`,
+      visit: "The measuring visit with samples is free (except Abdali and Subiya), and every curtain is made to your window size.",
+      cta: "Send the photo code and your window size",
+      noPrice: "Price depends on fabric and size",
+      otherLang: { href: "/catalog/", label: "النسخة العربية", lang: "ar" },
+    };
+---
+<div class={`mx-auto max-w-6xl px-4 py-10 ${ar ? "" : "text-left"}`} lang={lang} dir={ar ? "rtl" : "ltr"}>
+  <header class="rounded-3xl bg-ink px-6 py-10 text-ivory md:px-10 md:py-14">
+    <p class="flex flex-wrap items-center gap-3 text-sm text-gold">
+      <span class="rounded-full border border-gold/60 px-3 py-1 font-semibold tracking-wide">{catalogMonth[lang]}</span>
+      <span>{itemCount} {t.items}</span>
+      <a href={t.otherLang.href} hreflang={t.otherLang.lang} lang={t.otherLang.lang} class="underline decoration-gold/50 underline-offset-4 hover:text-ivory">{t.otherLang.label}</a>
+    </p>
+    <h1 class="mt-4 text-3xl font-bold leading-tight md:text-5xl">{t.h1}</h1>
+    <p class="mt-5 max-w-3xl text-base leading-8 text-ivory/80 md:text-lg">{t.lead}</p>
+    <nav aria-label={t.jump} class="mt-8">
+      <ul class="flex flex-wrap gap-2">
+        {catalog.map((s) => (
+          <li>
+            <a href={`#${s.id}`} class="inline-block rounded-full bg-ivory/10 px-4 py-2 text-sm font-semibold text-ivory ring-1 ring-ivory/15 transition-colors hover:bg-gold hover:text-ink">
+              {s[lang].title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </header>
+
+  <div class="sticky top-0 z-20 -mx-4 mt-6 border-b border-sand bg-ivory/95 px-4 py-3 backdrop-blur" data-catalog-filter>
+    <p class="sr-only" id="color-filter-label">{t.filter}</p>
+    <div class="flex gap-2 overflow-x-auto pb-1" role="group" aria-labelledby="color-filter-label">
+      <button type="button" data-color="all" aria-pressed="true" class="cat-chip shrink-0 rounded-full border border-sand bg-white px-4 py-2 text-sm font-semibold text-charcoal">{t.all}</button>
+      {filterColors.map((c) => (
+        <button type="button" data-color={c} aria-pressed="false" class="cat-chip inline-flex shrink-0 items-center gap-2 rounded-full border border-sand bg-white px-4 py-2 text-sm font-semibold text-charcoal">
+          <span aria-hidden="true" class="h-4 w-4 rounded-full ring-1 ring-charcoal/15" style={`background:${colorNames[c].swatch}`}></span>
+          {colorNames[c][lang]}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {catalog.map((s, si) => {
+    const prices = sectionPrices(s);
+    return (
+      <section id={s.id} class="scroll-mt-24 pt-12" data-cat-section aria-labelledby={`${s.id}-title`}>
+        <div class="flex flex-col gap-4 border-b border-sand pb-6 md:flex-row md:items-end md:justify-between">
+          <div class="max-w-3xl">
+            <h2 id={`${s.id}-title`} class="text-2xl font-bold text-charcoal md:text-3xl">{s[lang].title}</h2>
+            <p class="mt-3 leading-8 text-charcoal/80">{s[lang].intro}</p>
+          </div>
+          <div class="shrink-0 rounded-2xl bg-sand/60 px-5 py-4 text-sm">
+            {prices.length ? (
+              <dl class="space-y-1">
+                {prices.map((p) => (
+                  <div class="flex items-baseline justify-between gap-4">
+                    <dt class="text-charcoal/70">{p.label}</dt>
+                    <dd class="font-bold text-charcoal">{priceText(p)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p class="font-semibold text-charcoal">{t.noPrice}</p>
+            )}
+            <a href={s.typeHref[lang]} class="mt-2 inline-block font-semibold text-gold-deep underline underline-offset-4">{t.more}</a>
+          </div>
+        </div>
+
+        {s.groups.map((g) => (
+          <div class="mt-8" data-cat-group>
+            <h3 class="flex flex-wrap items-center gap-3 text-lg font-bold text-charcoal">
+              {g[lang]}
+              {g.layers && <span class="rounded-full border border-gold/50 px-3 py-0.5 text-xs font-semibold text-gold-deep">{g.layers[lang]}</span>}
+            </h3>
+            <ul class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {g.items.map((it, ii) => {
+                const img = images[it.img];
+                const link = it.href ? (ar ? it.href.ar : it.href.en ?? s.typeHref.en) : undefined;
+                return (
+                  <li class="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-sand" data-colors={it.colors.join(" ")}>
+                    <button type="button" class="group relative block w-full cursor-zoom-in" data-full={fullSrc[it.img]} data-alt={it[lang].alt} aria-label={`${t.zoom}: ${it[lang].t}`}>
+                      {img && (
+                        <Picture
+                          src={img}
+                          alt={it[lang].alt}
+                          formats={["avif"]}
+                          fallbackFormat="webp"
+                          widths={[240, 360, 480]}
+                          sizes="(min-width: 1024px) 270px, (min-width: 768px) 30vw, 46vw"
+                          quality={55}
+                          loading={si === 0 && ii < 2 ? "eager" : "lazy"}
+                          class="aspect-[4/5] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      )}
+                      <span class={`absolute top-2 ${ar ? "right-2" : "left-2"} rounded-md bg-ink/80 px-2 py-0.5 text-xs font-bold tracking-wide text-ivory`} dir="ltr">{it.code}</span>
+                    </button>
+                    <div class="flex flex-1 flex-col p-3 md:p-4">
+                      <h4 class="text-sm font-bold leading-6 text-charcoal md:text-base">{it[lang].t}</h4>
+                      <p class="mt-1 flex-1 text-xs leading-6 text-charcoal/70 md:text-sm">{it[lang].d}</p>
+                      <p class="mt-2 flex flex-wrap gap-1.5" aria-label={ar ? "الألوان" : "Colours"}>
+                        {it.colors.map((c) => (
+                          <span class="inline-flex items-center gap-1 rounded-full bg-ivory px-2 py-0.5 text-[11px] text-charcoal/80 ring-1 ring-sand">
+                            <span aria-hidden="true" class="h-2.5 w-2.5 rounded-full ring-1 ring-charcoal/15" style={`background:${colorNames[c].swatch}`}></span>
+                            {colorNames[c][lang]}
+                          </span>
+                        ))}
+                      </p>
+                      <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold md:text-sm">
+                        {link && <a href={link} class="text-gold-deep underline underline-offset-4">{t.details}</a>}
+                        <a href={askHref(it.code, it[lang].t)} target="_blank" rel="noopener noreferrer" class="text-whatsapp underline underline-offset-4" {...askTrack(it.code, it[lang].t)}>{t.ask}</a>
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="mt-4 hidden text-sm text-charcoal/60" data-cat-empty>{t.empty}</p>
+          </div>
+        ))}
+      </section>
+    );
+  })}
+
+  <aside class="mt-16 rounded-3xl bg-sand/60 p-6 md:p-10">
+    <h2 class="text-2xl font-bold text-charcoal">{t.cta}</h2>
+    <p class="mt-3 leading-8 text-charcoal/80">{t.install}</p>
+    <p class="mt-2 leading-8 text-charcoal/80">{t.visit}</p>
+    <WhatsAppButton label={t.cta} class="mt-6" placement="catalog" />
+  </aside>
+
+  <dialog id="cat-lightbox" class="m-auto max-h-[92vh] max-w-[94vw] overflow-visible bg-transparent p-0 backdrop:bg-ink/85">
+    <form method="dialog" class="text-end">
+      <button class="mb-2 rounded-full bg-ivory px-4 py-1.5 text-sm font-bold text-charcoal" aria-label={t.close}>✕ {t.close}</button>
+    </form>
+    <img alt="" class="block max-h-[82vh] w-auto max-w-[94vw] rounded-2xl object-contain" decoding="async" />
+  </dialog>
+</div>
+
+<style>
+  .cat-chip[aria-pressed="true"] { background: var(--color-charcoal); color: var(--color-ivory); border-color: var(--color-charcoal); }
+</style>
+
+<script>
+  // تصفية حسب اللون + تكبير الصورة — بلا مكتبات
+  const chips = document.querySelectorAll<HTMLButtonElement>("[data-catalog-filter] [data-color]");
+  const cards = document.querySelectorAll<HTMLElement>("[data-colors]");
+  chips.forEach((chip) =>
+    chip.addEventListener("click", () => {
+      const c = chip.dataset.color!;
+      chips.forEach((x) => x.setAttribute("aria-pressed", String(x === chip)));
+      cards.forEach((card) => { card.hidden = c !== "all" && !(card.dataset.colors ?? "").split(" ").includes(c); });
+      document.querySelectorAll<HTMLElement>("[data-cat-group]").forEach((g) => {
+        const any = [...g.querySelectorAll<HTMLElement>("[data-colors]")].some((x) => !x.hidden);
+        g.querySelector<HTMLElement>("[data-cat-empty]")?.classList.toggle("hidden", any);
+      });
+    })
+  );
+  const dlg = document.getElementById("cat-lightbox") as HTMLDialogElement | null;
+  const big = dlg?.querySelector("img");
+  document.querySelectorAll<HTMLButtonElement>("[data-full]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (!dlg || !big || !b.dataset.full) return;
+      big.src = b.dataset.full;
+      big.alt = b.dataset.alt ?? "";
+      dlg.showModal();
+    })
+  );
+  dlg?.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+</script>
