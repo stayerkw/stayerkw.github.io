@@ -107,7 +107,13 @@ if (!isHome) {
             "@type": "ImageObject",
             contentUrl: new URL(g.url, business.domain).href,
             caption: g.caption,
-            creator: { "@id": ids.business },
+            // حقول «البيانات الوصفية للصور» في Search Console كاملة. creator نوعه Organization صراحةً:
+            // الإحالة بـ @id إلى النشاط (HomeAndConstructionBusiness) يرفضها جوجل «نوع الكائن غير صالح».
+            creator: { "@type": "Organization", name: business.name, url: `${origin}/` },
+            creditText: business.name,
+            copyrightNotice: `© ${business.name}`,
+            license: `${origin}/privacy/#image-rights`,
+            acquireLicensePage: `${origin}/contact/`,
             ...(contentLocation ? { contentLocation: { "@type": "Place", name: contentLocation, address: { "@type": "PostalAddress", addressCountry: business.country } } } : {}),
           })),
         }
